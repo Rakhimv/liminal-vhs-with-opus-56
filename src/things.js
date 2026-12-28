@@ -1,0 +1,27 @@
+// Strange things in the meadow. The room name seeds their places, so friends in one room see the same field.
+import * as T from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HUT, height } from './world.js';
+export function buildThings({ seed, solids, wall, boxes, solidMat, tinted, waterMat, screenMat, lampMat, chairGeo, chairMat }) {
+  let s = 2166136261; for (const c of seed) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0; s = s % 2147483646 + 1; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  const taken = [[21, 14, 10], [HUT.x, HUT.z, 16], [HUT.x + Math.sin(HUT.yaw) * 10, HUT.z - Math.cos(HUT.yaw) * 10, 17], ...boxes.map(b => [b.x, b.z, 11])];
+  const spot = (cx, cz, r0, r1, own) => { let x, z; for (let i = 0; i < 400; i++) { const a = rnd() * 6.2832, r = r0 + rnd() * (r1 - r0); x = cx + Math.cos(a) * r; z = cz + Math.sin(a) * r; if (Math.hypot(x, z) < 190 && Math.abs(height(x + 3, z) - height(x - 3, z)) < 0.9 && Math.abs(height(x, z + 3) - height(x, z - 3)) < 0.9 && taken.every(t => Math.hypot(x - t[0], z - t[1]) > t[2] + own)) break; } taken.push([x, z, own]); return [x, z, rnd() * 6.2832]; };
+  const box = (w, h, d, x, y, z, ry = 0) => new T.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), put = (geo, m, x, y, z, a) => { const o = new T.Mesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, m); o.position.set(x, y, z); o.rotation.y = -a; solids.add(o); return o; };
+  const local = (o, x, z) => { const c = Math.cos(o.a), n = Math.sin(o.a), dx = x - o.x, dz = z - o.z; return [dx * c + dz * n, -dx * n + dz * c]; };
+  // two doors, each leads to the other
+  const frame = tinted(0.62, 0.60, 0.54), leaf = tinted(0.20, 0.085, 0.04), dark = tinted(0.002, 0.002, 0.003);
+  const door = (cx, cz, r0, r1) => { const [x, z, a] = spot(cx, cz, r0, r1, 8), y = height(x, z); put([box(0.12, 2.6, 0.2, -0.56, 0.95, 0), box(0.12, 2.6, 0.2, 0.56, 0.95, 0), box(1.24, 0.12, 0.2, 0, 2.25, 0)], frame, x, y, z, a); put(box(1.0, 2.7, 0.02, 0, 0.85, 0), dark, x, y, z, a); put([box(0.05, 2.18, 1.0, 0.53, 1.1, 0.55, 0.35)], leaf, x, y, z, a); return { x, z, a }; };
+  const doors = [door(22, 38, 14, 45), door(0, 0, 95, 165)];
+  // three televisions, still on; a tall aerial with a red lamp makes them easy to find
+  const tvs = [[14, 40], [28, 58], [38, 72]].map(([r0, r1]) => { const [x, z, a] = spot(22, 38, r0, r1, 7), y = height(x, z), on = { value: 0 }; put([box(0.86, 0.68, 0.55, 0, 0.32, 0), box(0.6, 0.5, 0.25, 0, 0.32, -0.36), box(0.05, 7, 0.05, 0.3, 3.4, -0.3), box(1.1, 0.03, 0.03, 0.3, 6.3, -0.3), box(0.8, 0.03, 0.03, 0.3, 5.9, -0.3)], tinted(0.05, 0.045, 0.04), x, y, z, a); put(new T.SphereGeometry(0.16, 8, 6).translate(0.3, 7, -0.3), lampMat, x, y, z, a); put(new T.PlaneGeometry(0.62, 0.48).translate(-0.05, 0.34, 0.281), screenMat(on), x, y, z, a); wall(x, z, 0.45, 0.45, a); return { x, z, on }; }), tv = tvs[0];
+  // stairs to nowhere
+  const N0 = 15, NMAX = 124; let N = N0; const RISE = 0.3, RUN = 0.34, st = {}; [st.x, st.z, st.a] = spot(22, 38, 16, 55, 9); st.y = height(st.x, st.z); const treads = put(Array.from({ length: NMAX }, (_, i) => box(1.5, 0.14, RUN + 0.04, 0, (i + 1) * RISE - 0.07, -i * RUN)), solidMat, st.x, st.y, st.z, st.a); treads.geometry.setDrawRange(0, N0 * 36); treads.frustumCulled = false; st.top = { x: st.x + Math.sin(st.a) * NMAX * RUN, y: st.y + NMAX * RISE, z: st.z - Math.cos(st.a) * NMAX * RUN };
+  // a pool that nobody dug
+  const po = {}; [po.x, po.z, po.a] = spot(22, 38, 18, 58, 10); const HX = 3.4, HZ = 2.3, R = 0.35; po.y = Math.max(...[[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 0]].map(([i, j]) => height(po.x + i * HX * Math.cos(po.a) - j * HZ * Math.sin(po.a), po.z + i * HX * Math.sin(po.a) + j * HZ * Math.cos(po.a))));
+  put([box(HX * 2, 2.4, R, 0, -0.8, HZ - R / 2), box(HX * 2, 2.4, R, 0, -0.8, -HZ + R / 2), box(R, 2.4, HZ * 2 - R * 2, HX - R / 2, -0.8, 0), box(R, 2.4, HZ * 2 - R * 2, -HX + R / 2, -0.8, 0)], solidMat, po.x, po.y, po.z, po.a); put(new T.PlaneGeometry(HX * 2 - R * 2, HZ * 2 - R * 2).rotateX(-Math.PI / 2).translate(0, 0.27, 0), waterMat, po.x, po.y, po.z, po.a);
+  // chairs in a circle, facing an empty middle
+  const [cx, cz] = spot(22, 38, 18, 58, 9); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832, x = cx + Math.sin(a) * 3.1, z = cz + Math.cos(a) * 3.1; const o = put(chairGeo, chairMat, x, height(x, z), z, -(a + Math.PI)); o.scale.setScalar(1.6); wall(x, z, 0.45, 0.45, -a); }
+  return { doors, tv, tvs, setSteps(n) { N = Math.round(Math.max(N0, Math.min(NMAX, n))); treads.geometry.setDrawRange(0, N * 36); }, get steps() { return N; }, NMAX, N0, stairs: st, pool: po, ring: { x: cx, z: cz },
+    ground(x, z, y) { let g = height(x, z); let [lx, lz] = local(st, x, z); if (Math.abs(lx) < 0.85) { const i = Math.floor(-lz / RUN + 0.5); if (i >= 0 && i < N) { const h = st.y + (i + 1) * RISE; if (h <= y + 0.5) g = Math.max(g, h); } }
+      [lx, lz] = local(po, x, z); lx = Math.abs(lx); lz = Math.abs(lz); if (lx < HX && lz < HZ) g = lx < HX - R && lz < HZ - R ? po.y - 0.28 : po.y + 0.4; return g; },
+    through(x0, z0, x, z) { for (let i = 0; i < 2; i++) { const d = doors[i], [ax, az] = local(d, x0, z0), [bx, bz] = local(d, x, z); if (Math.abs(bx) < 0.52 && Math.abs(ax) < 0.8 && Math.abs(bz) < 0.6 && (az * bz <= 0 || Math.abs(bz) < 0.12)) { const o = doors[1 - i]; return { x: o.x - Math.sin(o.a) * 1.3, z: o.z + Math.cos(o.a) * 1.3, yaw: o.a + Math.PI }; } } return null; } };
+}

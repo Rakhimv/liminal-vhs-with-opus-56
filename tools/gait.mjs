@@ -1,0 +1,11 @@
+// contact sheet frames of another player's walk/run/jump/back, seen from a fixed camera: node tools/gait.mjs <url> <outdir>
+import p from 'puppeteer-core'; const [, , url, out] = process.argv, w = ms => new Promise(r => setTimeout(r, ms)), errs = [];
+const b = await p.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--use-angle=d3d11', '--force_high_performance_gpu', '--ignore-gpu-blocklist', '--window-size=1440,960'] });
+try { const g = await b.newPage(); await g.setViewport({ width: 1440, height: 960 }); g.on('pageerror', e => errs.push(e.message)); g.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 400))); await g.goto(url); await g.waitForFunction('window.G&&G.net.state=="on"', { timeout: 20000 });
+  // stray mouse input check: nothing touches the page for a second
+  console.log('idle yaw/pitch drift', await g.evaluate(async () => { const a = [G.pl.yaw, G.pl.pitch]; await new Promise(r => setTimeout(r, 1000)); return [G.pl.yaw - a[0], G.pl.pitch - a[1]]; }));
+  await g.evaluate(() => { const y = G.height(20, 14); G.shot([20, y + 1.3, 14, -2.1, -.08]); const c = [20 - .863 * 3.4, 14 + .505 * 3.4]; window.F = { v: 0, yaw: -.529, fl: 1, dy: 0, o: 0 }; const pd = { id: 9, buf: [{ t: 0, x: c[0], y: G.height(...c), z: c[1], yaw: 0, pitch: 0, flags: 1 }] }; G.peers.set(9, pd);
+    setInterval(() => { const f = window.F, t = performance.now(); f.o += f.v * (t - (f.t || t)) / 1000; f.t = t; if (f.o > 1.4) f.o -= 2.8; const x = c[0] + Math.sin(f.yaw) * f.o, z = c[1] - Math.cos(f.yaw) * f.o; pd.buf = [{ t: t - 130, x, y: G.height(x, z) + f.dy, z, yaw: f.yaw, pitch: 0, flags: f.fl }]; }, 8); });
+  const shots = [['walk', { v: 3.5 }, 4, 130], ['run', { v: 7.2 }, 4, 90], ['jump', { v: 0, fl: 0, dy: .5, o: 0 }, 1, 0], ['back', { v: 0, fl: 1, dy: 0, o: 0, yaw: -2.1 }, 1, 0]];
+  for (const [n, s, k, d] of shots) { await g.evaluate(s => Object.assign(window.F, s), s); await w(900); for (let i = 0; i < k; i++) { await g.waitForFunction('Math.abs(window.F.o)<.7'); await g.screenshot({ path: `${out}/g_${n}${i}.png` }); await w(d); } }
+  console.log(errs.length ? errs : 'no errors'); } finally { await b.close(); }

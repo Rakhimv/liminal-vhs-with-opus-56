@@ -1,0 +1,10 @@
+// uncapped frame time at several viewpoints + gameplay checks (movement, collision, no errors)
+import { open } from './shot.mjs';
+const { b, g, errs } = await open('#test', ['--disable-gpu-vsync', '--disable-frame-rate-limit']);
+console.log(await g.evaluate(() => { const px = new Uint8Array(4), o = {}; const t = (n, a, w) => { G.shot(a, w); for (let i = 0; i < 30; i++) G.render(.007, i * .007); G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, px); const s = performance.now(); for (let i = 0; i < 300; i++) { a[3] += .004; G.render(.007, i * .007); } G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, px); const m = (performance.now() - s) / 300; o[n] = m.toFixed(2) + ' ms = ' + (1000 / m).toFixed(0) + ' fps, tris ' + G.R.info.render.triangles; };
+  t('meadow 4:3', [20, G.height(20, 14) + 1.65, 14, -2.1, 0], false); t('meadow 16:9', [20, G.height(20, 14) + 1.65, 14, -2.1, 0], true); t('look down', [20, G.height(20, 14) + 1.65, 14, -2.1, -.9], true); t('sun', [-2.4, 2.2, 20.7, .36, .69], true);
+  G.free(); const P = G.pl, go = (x, z, yaw, k, s) => { P.x = x; P.z = z; P.vx = P.vz = 0; P.yaw = yaw; G.keys[k] = true; for (let i = 0; i < s * 100; i++) G.simulate(.01); G.keys[k] = false; return [P.x.toFixed(2), P.z.toFixed(2)]; };
+  const H = G.HUT, a = [Math.sin(H.yaw), -Math.cos(H.yaw)], dep = () => ((P.x - H.x) * a[0] + (P.z - H.z) * a[1]).toFixed(2);
+  go(H.x - a[0] * 6, H.z - a[1] * 6, H.yaw, 'KeyW', 12); o.hutDepth = dep() + ' (back wall 17.95 - 0.38)'; const lat = (P.yaw = H.yaw - Math.PI / 2, go(P.x, P.z, P.yaw, 'KeyW', 3), (P.x - H.x) * -a[1] + (P.z - H.z) * a[0]); o.hutSide = lat.toFixed(2) + ' (wall -1.70 + 0.38)';
+  go(-7.4, 20, 0, 'KeyW', 6); o.pillarA = [P.x.toFixed(2), P.z.toFixed(2)]; go(13.2, 14, 0, 'KeyW', 5); o.chair = [P.x.toFixed(2), P.z.toFixed(2)]; go(0, 190, Math.PI, 'KeyW', 20); o.bound = Math.hypot(P.x, P.z).toFixed(1); return JSON.stringify(o, null, 1); }));
+console.log(errs.filter(e => /ERROR|PE |NOT/.test(e)).join('\n') || 'no errors'); await b.close();

@@ -1,0 +1,3 @@
+suit.glb: "ASYNC Hazmat Suit" by d3athytears, CC BY 4.0, https://sketchfab.com/3d-models/async-hazmat-suit-c71072fd19544c3f8c611bbf17e69e6c (simplified, textures reduced)
+menu.ttf: Oswald (subset), SIL Open Font License
+w/*.glb, w/*_d.webp, w/*_n.webp, plastic_monobloc_chair_01: Poly Haven, CC0, https://polyhaven.com

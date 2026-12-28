@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23060807' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23b9b6a6' d='M3 2h2v6H3z'/%3E%3C/svg%3E"><title>Liminal</title><style>
+@font-face{font-family:M;src:url(/*FONT*/)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#b9b6a6;font-family:M,Impact,sans-serif}canvas{position:fixed;display:block}
+body:not(.in) canvas{filter:brightness(.2) saturate(.35)}body.in{cursor:none}body.in #menu{display:none}
+#menu{position:fixed;inset:0;cursor:pointer;background:radial-gradient(#0000 25%,#000c)}button{all:unset;cursor:pointer}button:focus-visible{outline:2px solid #b9b6a6;outline-offset:10px}
+#go{position:absolute;inset:0 0 9vh;margin:auto;width:max-content;height:max-content;font-size:min(20vw,38vh);line-height:1;letter-spacing:.1em;text-indent:.1em;transition:color .5s}#menu:hover #go{color:#e4e0cd}
+#co{position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:8vh;display:none;flex-direction:column;align-items:center;gap:2.4vh;cursor:default;font-size:max(26px,4.4vh);line-height:1}#copy{letter-spacing:.14em;color:#8b897c;padding:.3em .6em;transition:color .3s}#copy:hover{color:#e4e0cd}
+#net{height:1em;color:#8f3a2c}#net i{display:inline-block;width:.34em;height:.34em;margin:.33em .2em;border-radius:50%;background:#c8b23c}
+#by{position:absolute;right:18px;bottom:14px;font:13px Arial,sans-serif;color:#6b6a61;text-decoration:none}#by:hover{color:#b9b6a6}
+#hud{position:fixed;top:5vh;left:0;right:0;text-align:center;font-size:max(22px,3.6vh);letter-spacing:.14em;color:#f1ecd9;text-shadow:0 0 14px #000a,0 1px 2px #000a;opacity:0;transition:opacity 1.2s;pointer-events:none}body:not(.in) #hud{display:none}
+#mic{position:fixed;left:28px;bottom:26px;width:34px;display:none;stroke:#8f3a2c;fill:none;stroke-width:2;stroke-linecap:round}body.mute #mic{display:block}
+#fps{position:fixed;top:24px;right:24px;font:14px/18px Arial,sans-serif;color:#9fdc9f;white-space:pre;display:none}</style>
+<div id="menu"><button id="go">ВОЙТИ</button><div id="co"><span id="net"></span><button id="copy">ПОЗВАТЬ ДРУГА</button></div><a id="by" href="https://sketchfab.com/3d-models/async-hazmat-suit-c71072fd19544c3f8c611bbf17e69e6c" target="_blank" rel="noopener" title="ASYNC Hazmat Suit, CC BY 4.0">Suit: d3athytears, CC BY</a></div><div id="hud" aria-live="polite"></div><svg id="mic" viewBox="0 0 24 24" role="img" aria-label="Микрофон выключен"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg><div id="fps"></div>
+<!--JS--></html>
