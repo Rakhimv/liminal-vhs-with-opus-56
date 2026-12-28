@@ -7,7 +7,9 @@ export const H=4.2,W=7.76,D=5.6,X=W/2,ZB=-1.5,ZR=-6.9,ZL=-8.1,ZE=-9.3,XE=-3.35,S
 export const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // ---- materials
 export const M={};export const texs={};
-const img=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+// a lost request must not cost the player two levels: five tries, ~15 s
+export const grab=async u=>{for(let k=0;;k++){try{const r=await fetch(u,{cache:k?'reload':'default'});if(!r.ok)throw new Error(u+' '+r.status);return await r.arrayBuffer()}catch(e){if(k>3||!location.protocol.startsWith('http'))throw e;await new Promise(r=>setTimeout(r,1000*2**k))}}};
+export const img=async u=>{const s=URL.createObjectURL(new Blob([await grab(u)],{type:'image/webp'})),i=new Image();i.src=s;try{await i.decode()}finally{URL.revokeObjectURL(s)}return i};
 export async function loadTextures(aniso,tick){
   await Promise.all(Object.entries(TEX).map(async([k,u])=>{const t=new THREE.Texture(await img(u));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;if(k.endsWith('_d'))t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;texs[k]=t;tick()}));
   const T=(n,s,c,o={})=>{const m=new THREE.MeshStandardMaterial({map:texs[n+'_d'],normalMap:texs[n+'_n'],color:c,roughness:.85,vertexColors:true,...o});m.userData.s=s;return m};
@@ -53,7 +55,7 @@ const mergeIdx=g=>{g.setIndex([...Array(g.attributes.position.count).keys()]);re
 export const lib={};
 const flt=(a,n)=>{const o=new Float32Array(a.count*n);for(let i=0;i<a.count;i++){o[i*n]=a.getX(i);o[i*n+1]=a.getY(i);if(n>2)o[i*n+2]=a.getZ(i)}return new THREE.BufferAttribute(o,n)};
 export async function loadModels(tick){const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);await MeshoptDecoder.ready;
-  await Promise.all(Object.entries(MODELS).map(async([k,u])=>{const buf=await(await fetch(u)).arrayBuffer(),g=await L.parseAsync(buf,'');g.scene.updateMatrixWorld(true);const by=new Map(),bb=new THREE.Box3();
+  await Promise.all(Object.entries(MODELS).map(async([k,u])=>{const buf=await grab(u),g=await L.parseAsync(buf,'');g.scene.updateMatrixWorld(true);const by=new Map(),bb=new THREE.Box3();
     g.scene.traverse(o=>{if(!o.isMesh)return;const s=o.geometry,q=new THREE.BufferGeometry();q.setAttribute('position',flt(s.attributes.position,3));q.setAttribute('normal',flt(s.attributes.normal,3));q.setAttribute('uv',s.attributes.uv?flt(s.attributes.uv,2):new THREE.BufferAttribute(new Float32Array(s.attributes.position.count*2),2));q.setIndex(s.index);q.applyMatrix4(o.matrixWorld);q.computeBoundingBox();bb.union(q.boundingBox);const a=by.get(o.material)||[];a.push(q);by.set(o.material,a)});
     const c=bb.getCenter(new THREE.Vector3());const parts=[...by].map(([m,a])=>{const q=a.length>1?mergeGeometries(a.map(e=>e.toNonIndexed())):a[0];q.translate(-c.x,-bb.min.y,-c.z);if(m.alphaTest||m.alphaMode=='MASK'){m.alphaTest=.4}m.envMapIntensity=1;return{q,m}});
     lib[k]={parts,size:bb.getSize(new THREE.Vector3())};tick()}))}

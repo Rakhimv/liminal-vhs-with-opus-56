@@ -1,11 +1,11 @@
 // Levels 3 and 4: the laundry above the clouds and the tower over the Earth (from the author's earlier project, src/old).
 // Each world has its own lit scene in local coordinates; `base` is its height in the shared world, so co-op needs nothing extra.
 import * as T from 'three';
-import { loadTextures, loadModels, Instancer, lib, H, ZB, SX } from './old/core.js'; import { PANO, EARTH } from './old/assets.gen.js';
+import { img, loadTextures, loadModels, Instancer, lib, H, ZB, SX } from './old/core.js'; import { PANO, EARTH } from './old/assets.gen.js';
 import { Laundry, BOUNDS } from './old/laundry.js'; import { Tower, COL, slideAt, slideLen, slideTop, END } from './old/tower.js'; import { Room } from './old/rooms.js';
 import { makeBoard } from './board.js';
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), HT = 1.72; let pano = null, earth = null; const pic = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
-export const load = async aniso => { [pano, earth] = await Promise.all([pic(PANO), pic(EARTH), loadTextures(aniso, () => {}), loadModels(() => {})]); };
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), HT = 1.72; let pano = null, earth = null;
+export const load = async aniso => { [pano, earth] = await Promise.all([img(PANO), img(EARTH), loadTextures(aniso, () => {}), loadModels(() => {})]); };
 // axis-aligned boxes [x0,y0,z0,x1,y1,z1]; each(y, fn(box, offsetY))
 const solid = each => ({
   land(x, z, y, tol) { let g = -1e9; each(y, (b, o) => { const t = b[4] + o; if (t <= y + tol && t > g && x + 0.12 > b[0] && x - 0.12 < b[3] && z + 0.12 > b[2] && z - 0.12 < b[5]) g = t; }); return g; },
